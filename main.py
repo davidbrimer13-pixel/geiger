@@ -3,11 +3,13 @@ monitoring = True
 sound_on = True
 warning = False
 last_beep = input.running_time()
+last_displayed_temp = None
 
 def on_button_pressed_a():
-    global monitoring, warning
+    global monitoring, warning, last_displayed_temp
     monitoring = not monitoring
     warning = False
+    last_displayed_temp = None
     if not monitoring:
         music.stop_all_sounds()
         basic.show_icon(IconNames.NO)
@@ -33,8 +35,12 @@ while True:
                 basic.show_string("EVACUATE")
                 warning = True
                 basic.show_icon(IconNames.NO)
+            last_displayed_temp = None
         else:
             warning = False
+            if temp != last_displayed_temp:
+                basic.show_number(temp)
+                last_displayed_temp = temp
 
         interval = max(120, 1800 - temp * 45)
         if sound_on and input.running_time() - last_beep >= interval:
