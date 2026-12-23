@@ -9,6 +9,8 @@ last_accel_y = 0
 last_accel_z = 0
 motion_level = 0
 motion_range = 200
+sensitivity = 3
+alarm_active = False
 
 def reset_motion_tracker():
     global last_accel_x, last_accel_y, last_accel_z, motion_level
@@ -54,14 +56,37 @@ def beep_interval(value):
     if mode == 1:
         return 1000 - value * 800 // 255
 
-    return 1000 - value * 800 // motion_range
+    return 1000
+
+def motion_threshold():
+    if sensitivity == 1:
+        return 120
+    if sensitivity == 2:
+        return 90
+    if sensitivity == 3:
+        return 60
+    if sensitivity == 4:
+        return 30
+    return 10
+
+def run_motion_alarm(value):
+    global alarm_active, last_beep
+    if value >= motion_threshold():
+        if not alarm_active or input.running_time() - last_beep >= 250:
+            music.play_tone(880, 100)
+            last_beep = input.running_time()
+        alarm_active = True
+    elif alarm_active:
+        music.stop_all_sounds()
+        alarm_active = False
 
 def on_button_pressed_ab():
-    global mode, monitoring, last_beep, last_number_time
+    global mode, monitoring, last_beep, last_number_time, alarm_active
     mode = (mode + 1) % 3
     monitoring = True
     last_beep = input.running_time()
     last_number_time = 0
+    alarm_active = False
     music.stop_all_sounds()
     basic.clear_screen()
     if mode == 2:
@@ -70,12 +95,13 @@ def on_button_pressed_ab():
 input.on_button_pressed(Button.AB, on_button_pressed_ab)
 
 def on_button_pressed_a():
-    global monitoring, last_beep, last_number_time
+    global monitoring, last_beep, last_number_time, alarm_active
     monitoring = not monitoring
     last_beep = input.running_time()
     last_number_time = 0
     if not monitoring:
         music.stop_all_sounds()
+        alarm_active = False
     else:
         if mode == 2:
             reset_motion_tracker()
@@ -87,7 +113,15 @@ def on_button_pressed_a():
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
-    global sound_on, last_beep, last_number_time
+    global sound_on, sensitivity, last_beep, last_number_time, alarm_active
+    if mode == 2:
+        sensitivity = sensitivity % 5 + 1
+        last_beep = input.running_time()
+        alarm_active = False
+        music.stop_all_sounds()
+        basic.show_number(sensitivity)
+        return
+
     sound_on = not sound_on
     last_beep = input.running_time()
     last_number_time = 0
@@ -104,23 +138,23 @@ while True:
     if monitoring:
         value = read_sensor()
 
-        if mode == 1:
-            display_interval = 1600
-            display_value = value * 9 // 255
-        elif mode == 2:
-            display_interval = 800
-            display_value = value * 99 // motion_range
+        if mode == 2:
+            run_motion_alarm(value)
         else:
-            display_interval = 800
-            display_value = value
+            if mode == 1:
+                display_interval = 1600
+                display_value = value * 9 // 255
+            else:
+                display_interval = 800
+                display_value = value
 
-        if not sound_on and input.running_time() - last_number_time >= display_interval:
-            basic.show_number(display_value, 100)
-            last_number_time = input.running_time()
+            if not sound_on and input.running_time() - last_number_time >= display_interval:
+                basic.show_number(display_value, 100)
+                last_number_time = input.running_time()
 
-        interval = beep_interval(value)
-        if sound_on and input.running_time() - last_beep >= interval:
-            music.play_tone(880, 45)
-            last_beep = input.running_time()
+            interval = beep_interval(value)
+            if sound_on and input.running_time() - last_beep >= interval:
+                music.play_tone(880, 45)
+                last_beep = input.running_time()
 
     basic.pause(20)

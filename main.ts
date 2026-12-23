@@ -12,6 +12,9 @@ let last_accel_y = 0
 let last_accel_z = 0
 let motion_level = 0
 let motion_range = 200
+let sensitivity = 3
+let alarm_active = false
+
 function reset_motion_tracker() {
     
     last_accel_x = input.acceleration(Dimension.X)
@@ -74,7 +77,36 @@ function beep_interval(value: number): number {
         return 1000 - Math.idiv(value * 800, 255)
     }
     
-    return 1000 - Math.idiv(value * 800, motion_range)
+    return 1000
+}
+
+function motion_threshold(): number {
+    if (sensitivity == 1) {
+        return 120
+    }
+    if (sensitivity == 2) {
+        return 90
+    }
+    if (sensitivity == 3) {
+        return 60
+    }
+    if (sensitivity == 4) {
+        return 30
+    }
+    return 10
+}
+
+function run_motion_alarm(value: number) {
+    if (value >= motion_threshold()) {
+        if (!alarm_active || input.runningTime() - last_beep >= 250) {
+            music.playTone(880, 100)
+            last_beep = input.runningTime()
+        }
+        alarm_active = true
+    } else if (alarm_active) {
+        music.stopAllSounds()
+        alarm_active = false
+    }
 }
 
 input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
@@ -83,6 +115,7 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     monitoring = true
     last_beep = input.runningTime()
     last_number_time = 0
+    alarm_active = false
     music.stopAllSounds()
     basic.clearScreen()
     if (mode == 2) {
@@ -97,6 +130,7 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
     last_number_time = 0
     if (!monitoring) {
         music.stopAllSounds()
+        alarm_active = false
     } else if (mode == 2) {
         reset_motion_tracker()
     }
@@ -109,44 +143,53 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
     
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
-    
+    if (mode == 2) {
+        sensitivity = sensitivity % 5 + 1
+        last_beep = input.runningTime()
+        alarm_active = false
+        music.stopAllSounds()
+        basic.showNumber(sensitivity)
+        return
+    }
+
     sound_on = !sound_on
     last_beep = input.runningTime()
     last_number_time = 0
     if (!sound_on) {
         music.stopAllSounds()
     }
-    
+
     if (sound_on) {
         basic.showString("SOUND")
     } else {
         basic.showString("NUMBER")
     }
-    
 })
 while (true) {
     if (monitoring) {
         value = read_sensor()
-        if (mode == 1) {
-            display_interval = 1600
-            display_value = Math.idiv(value * 9, 255)
-        } else if (mode == 2) {
-            display_interval = 800
-            display_value = Math.idiv(value * 99, motion_range)
+
+        if (mode == 2) {
+            run_motion_alarm(value)
         } else {
-            display_interval = 800
-            display_value = value
-        }
+            if (mode == 1) {
+                display_interval = 1600
+                display_value = Math.idiv(value * 9, 255)
+            } else {
+                display_interval = 800
+                display_value = value
+            }
+
+            if (!sound_on && input.runningTime() - last_number_time >= display_interval) {
+                basic.showNumber(display_value, 100)
+                last_number_time = input.runningTime()
+            }
         
-        if (!sound_on && input.runningTime() - last_number_time >= display_interval) {
-            basic.showNumber(display_value, 100)
-            last_number_time = input.runningTime()
-        }
-        
-        interval = beep_interval(value)
-        if (sound_on && input.runningTime() - last_beep >= interval) {
-            music.playTone(880, 45)
-            last_beep = input.runningTime()
+            interval = beep_interval(value)
+            if (sound_on && input.runningTime() - last_beep >= interval) {
+                music.playTone(880, 45)
+                last_beep = input.runningTime()
+            }
         }
         
     }
