@@ -12,7 +12,7 @@ let last_accel_y = 0
 let last_accel_z = 0
 let motion_level = 0
 let motion_range = 200
-let sensitivity = 3
+let motion_trigger_level = 60
 let alarm_armed = false
 let arming_until = 0
 let alarm_until = 0
@@ -86,22 +86,6 @@ function beep_interval(value: number): number {
     return 1000
 }
 
-function motion_threshold(): number {
-    if (sensitivity == 1) {
-        return 120
-    }
-    if (sensitivity == 2) {
-        return 90
-    }
-    if (sensitivity == 3) {
-        return 60
-    }
-    if (sensitivity == 4) {
-        return 30
-    }
-    return 10
-}
-
 function run_motion_alarm(value: number) {
     if (!alarm_armed) {
         return
@@ -113,11 +97,10 @@ function run_motion_alarm(value: number) {
         return
     }
 
-    let threshold = motion_threshold()
-    if (now >= alarm_until && value < threshold) {
+    if (now >= alarm_until && value < motion_trigger_level) {
         alarm_ready = true
     }
-    if (now >= alarm_until && value >= threshold && alarm_ready) {
+    if (now >= alarm_until && value >= motion_trigger_level && alarm_ready) {
         alarm_until = now + 6000
         alarm_ready = false
         last_siren_tone = now - 250
@@ -199,8 +182,6 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
     if (mode == 2) {
-        sensitivity = sensitivity % 5 + 1
-        basic.showNumber(sensitivity)
         return
     }
 

@@ -9,7 +9,7 @@ last_accel_y = 0
 last_accel_z = 0
 motion_level = 0
 motion_range = 200
-sensitivity = 3
+motion_trigger_level = 60
 alarm_armed = False
 arming_until = 0
 alarm_until = 0
@@ -64,17 +64,6 @@ def beep_interval(value):
 
     return 1000
 
-def motion_threshold():
-    if sensitivity == 1:
-        return 120
-    if sensitivity == 2:
-        return 90
-    if sensitivity == 3:
-        return 60
-    if sensitivity == 4:
-        return 30
-    return 10
-
 def run_motion_alarm(value):
     global alarm_ready, alarm_until, siren_active, last_siren_tone, siren_high
     if not alarm_armed:
@@ -85,10 +74,9 @@ def run_motion_alarm(value):
         reset_motion_tracker()
         return
 
-    threshold = motion_threshold()
-    if now >= alarm_until and value < threshold:
+    if now >= alarm_until and value < motion_trigger_level:
         alarm_ready = True
-    if now >= alarm_until and value >= threshold and alarm_ready:
+    if now >= alarm_until and value >= motion_trigger_level and alarm_ready:
         alarm_until = now + 6000
         alarm_ready = False
         last_siren_tone = now - 250
@@ -161,10 +149,8 @@ def on_button_pressed_a():
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
-    global sound_on, sensitivity, last_beep, last_number_time
+    global sound_on, last_beep, last_number_time
     if mode == 2:
-        sensitivity = sensitivity % 5 + 1
-        basic.show_number(sensitivity)
         return
 
     sound_on = not sound_on
