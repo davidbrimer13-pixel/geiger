@@ -107,7 +107,7 @@ function run_motion_alarm(value: number) {
     if (now >= alarm_until && value >= motion_trigger_level && alarm_ready) {
         if (movement_started_at == 0) {
             movement_started_at = now
-        } else if (now - movement_started_at >= 1000) {
+        } else if (now - movement_started_at >= 400) {
             alarm_until = now + 6000
             alarm_ready = false
             movement_started_at = 0

@@ -82,7 +82,7 @@ def run_motion_alarm(value):
     if now >= alarm_until and value >= motion_trigger_level and alarm_ready:
         if movement_started_at == 0:
             movement_started_at = now
-        elif now - movement_started_at >= 1000:
+        elif now - movement_started_at >= 400:
             alarm_until = now + 6000
             alarm_ready = False
             movement_started_at = 0
