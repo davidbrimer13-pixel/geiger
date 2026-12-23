@@ -1,4 +1,6 @@
 let value: number;
+let display_interval: number;
+let display_value: number;
 let interval: number;
 let mode = 0
 let monitoring = true
@@ -9,9 +11,9 @@ let last_accel_x = 0
 let last_accel_y = 0
 let last_accel_z = 0
 let motion_level = 0
-const motion_range = 200
-
+let motion_range = 200
 function reset_motion_tracker() {
+    
     last_accel_x = input.acceleration(Dimension.X)
     last_accel_y = input.acceleration(Dimension.Y)
     last_accel_z = input.acceleration(Dimension.Z)
@@ -19,6 +21,7 @@ function reset_motion_tracker() {
 }
 
 function read_sensor(): number {
+    
     if (mode == 0) {
         return input.temperature()
     }
@@ -30,7 +33,7 @@ function read_sensor(): number {
     let x = input.acceleration(Dimension.X)
     let y = input.acceleration(Dimension.Y)
     let z = input.acceleration(Dimension.Z)
-    // Axis changes catch movement even when total strength stays near 1 g.
+    //  Axis changes catch movement even when total strength stays near 1 g.
     let movement = Math.abs(x - last_accel_x) + Math.abs(y - last_accel_y) + Math.abs(z - last_accel_z)
     last_accel_x = x
     last_accel_y = y
@@ -38,13 +41,15 @@ function read_sensor(): number {
     if (movement > motion_range) {
         movement = motion_range
     }
+    
     if (movement > motion_level) {
         motion_level = movement
     } else if (motion_level > 2) {
-        motion_level -= 2
+        motion_level = motion_level - 2
     } else {
         motion_level = 0
     }
+    
     return motion_level
 }
 
@@ -83,6 +88,7 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     if (mode == 2) {
         reset_motion_tracker()
     }
+    
 })
 input.onButtonPressed(Button.A, function on_button_pressed_a() {
     
@@ -100,6 +106,7 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
     } else {
         basic.showString("OFF")
     }
+    
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
     
@@ -115,20 +122,22 @@ input.onButtonPressed(Button.B, function on_button_pressed_b() {
     } else {
         basic.showString("NUMBER")
     }
+    
 })
 while (true) {
     if (monitoring) {
         value = read_sensor()
-
-        let display_interval = 800
-        let display_value = value
         if (mode == 1) {
             display_interval = 1600
             display_value = Math.idiv(value * 9, 255)
         } else if (mode == 2) {
+            display_interval = 800
             display_value = Math.idiv(value * 99, motion_range)
+        } else {
+            display_interval = 800
+            display_value = value
         }
-
+        
         if (!sound_on && input.runningTime() - last_number_time >= display_interval) {
             basic.showNumber(display_value, 100)
             last_number_time = input.runningTime()
