@@ -10,7 +10,13 @@ last_accel_z = 0
 motion_level = 0
 motion_range = 200
 sensitivity = 3
-alarm_active = False
+alarm_armed = False
+arming_until = 0
+alarm_until = 0
+alarm_ready = True
+siren_active = False
+last_siren_tone = 0
+siren_high = True
 
 def reset_motion_tracker():
     global last_accel_x, last_accel_y, last_accel_z, motion_level
@@ -70,23 +76,47 @@ def motion_threshold():
     return 10
 
 def run_motion_alarm(value):
-    global alarm_active, last_beep
-    if value >= motion_threshold():
-        if not alarm_active or input.running_time() - last_beep >= 250:
-            music.play_tone(880, 100)
-            last_beep = input.running_time()
-        alarm_active = True
-    elif alarm_active:
+    global alarm_ready, alarm_until, siren_active, last_siren_tone, siren_high
+    if not alarm_armed:
+        return
+
+    now = input.running_time()
+    if now < arming_until:
+        reset_motion_tracker()
+        return
+
+    threshold = motion_threshold()
+    if now >= alarm_until and value < threshold:
+        alarm_ready = True
+    if now >= alarm_until and value >= threshold and alarm_ready:
+        alarm_until = now + 6000
+        alarm_ready = False
+        last_siren_tone = now - 250
+
+    if now < alarm_until:
+        if now - last_siren_tone >= 250:
+            last_siren_tone = now
+            if siren_high:
+                music.play_tone(880, 180)
+            else:
+                music.play_tone(660, 180)
+            siren_high = not siren_high
+            siren_active = True
+    elif siren_active:
         music.stop_all_sounds()
-        alarm_active = False
+        siren_active = False
 
 def on_button_pressed_ab():
-    global mode, monitoring, last_beep, last_number_time, alarm_active
+    global mode, monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active
     mode = (mode + 1) % 3
     monitoring = True
     last_beep = input.running_time()
     last_number_time = 0
-    alarm_active = False
+    alarm_armed = False
+    arming_until = 0
+    alarm_until = 0
+    alarm_ready = True
+    siren_active = False
     music.stop_all_sounds()
     basic.clear_screen()
     if mode == 2:
@@ -95,30 +125,45 @@ def on_button_pressed_ab():
 input.on_button_pressed(Button.AB, on_button_pressed_ab)
 
 def on_button_pressed_a():
-    global monitoring, last_beep, last_number_time, alarm_active
+    global monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active, last_siren_tone, siren_high
+    if mode == 2:
+        if alarm_armed:
+            alarm_armed = False
+            arming_until = 0
+            alarm_until = 0
+            alarm_ready = True
+            siren_active = False
+            music.stop_all_sounds()
+            basic.show_string("OFF")
+        else:
+            reset_motion_tracker()
+            music.play_tone(880, 80)
+            basic.pause(100)
+            music.play_tone(880, 80)
+            alarm_armed = True
+            arming_until = input.running_time() + 2000
+            alarm_until = 0
+            alarm_ready = True
+            siren_active = False
+            last_siren_tone = 0
+            siren_high = True
+        return
+
     monitoring = not monitoring
     last_beep = input.running_time()
     last_number_time = 0
     if not monitoring:
         music.stop_all_sounds()
-        alarm_active = False
-    else:
-        if mode == 2:
-            reset_motion_tracker()
-    if monitoring:
-        basic.show_string("ON")
-    else:
         basic.show_string("OFF")
+    else:
+        basic.show_string("ON")
 
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
-    global sound_on, sensitivity, last_beep, last_number_time, alarm_active
+    global sound_on, sensitivity, last_beep, last_number_time
     if mode == 2:
         sensitivity = sensitivity % 5 + 1
-        last_beep = input.running_time()
-        alarm_active = False
-        music.stop_all_sounds()
         basic.show_number(sensitivity)
         return
 

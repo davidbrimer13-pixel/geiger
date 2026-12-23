@@ -13,7 +13,13 @@ let last_accel_z = 0
 let motion_level = 0
 let motion_range = 200
 let sensitivity = 3
-let alarm_active = false
+let alarm_armed = false
+let arming_until = 0
+let alarm_until = 0
+let alarm_ready = true
+let siren_active = false
+let last_siren_tone = 0
+let siren_high = true
 
 function reset_motion_tracker() {
     
@@ -97,25 +103,54 @@ function motion_threshold(): number {
 }
 
 function run_motion_alarm(value: number) {
-    if (value >= motion_threshold()) {
-        if (!alarm_active || input.runningTime() - last_beep >= 250) {
-            music.playTone(880, 100)
-            last_beep = input.runningTime()
+    if (!alarm_armed) {
+        return
+    }
+
+    let now = input.runningTime()
+    if (now < arming_until) {
+        reset_motion_tracker()
+        return
+    }
+
+    let threshold = motion_threshold()
+    if (now >= alarm_until && value < threshold) {
+        alarm_ready = true
+    }
+    if (now >= alarm_until && value >= threshold && alarm_ready) {
+        alarm_until = now + 6000
+        alarm_ready = false
+        last_siren_tone = now - 250
+    }
+
+    if (now < alarm_until) {
+        if (now - last_siren_tone >= 250) {
+            last_siren_tone = now
+            if (siren_high) {
+                music.playTone(880, 180)
+            } else {
+                music.playTone(660, 180)
+            }
+            siren_high = !siren_high
+            siren_active = true
         }
-        alarm_active = true
-    } else if (alarm_active) {
+    } else if (siren_active) {
         music.stopAllSounds()
-        alarm_active = false
+        siren_active = false
     }
 }
 
 input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     
+    alarm_armed = false
+    arming_until = 0
+    alarm_until = 0
+    alarm_ready = true
+    siren_active = false
     mode = (mode + 1) % 3
     monitoring = true
     last_beep = input.runningTime()
     last_number_time = 0
-    alarm_active = false
     music.stopAllSounds()
     basic.clearScreen()
     if (mode == 2) {
@@ -124,15 +159,36 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     
 })
 input.onButtonPressed(Button.A, function on_button_pressed_a() {
-    
+    if (mode == 2) {
+        if (alarm_armed) {
+            alarm_armed = false
+            arming_until = 0
+            alarm_until = 0
+            alarm_ready = true
+            siren_active = false
+            music.stopAllSounds()
+            basic.showString("OFF")
+        } else {
+            reset_motion_tracker()
+            music.playTone(880, 80)
+            basic.pause(100)
+            music.playTone(880, 80)
+            alarm_armed = true
+            arming_until = input.runningTime() + 2000
+            alarm_until = 0
+            alarm_ready = true
+            siren_active = false
+            last_siren_tone = 0
+            siren_high = true
+        }
+        return
+    }
+
     monitoring = !monitoring
     last_beep = input.runningTime()
     last_number_time = 0
     if (!monitoring) {
         music.stopAllSounds()
-        alarm_active = false
-    } else if (mode == 2) {
-        reset_motion_tracker()
     }
     
     if (monitoring) {
@@ -140,14 +196,10 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
     } else {
         basic.showString("OFF")
     }
-    
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
     if (mode == 2) {
         sensitivity = sensitivity % 5 + 1
-        last_beep = input.runningTime()
-        alarm_active = false
-        music.stopAllSounds()
         basic.showNumber(sensitivity)
         return
     }
