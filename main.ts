@@ -35,7 +35,16 @@ while (true) {
             last_number_time = input.runningTime()
         }
         
-        interval = Math.max(120, 1800 - temp * 45)
+        if (temp <= 15) {
+            interval = 1000
+        } else if (temp <= 20) {
+            interval = 1000 - (temp - 15) * 100
+        } else if (temp <= 25) {
+            interval = 500 - (temp - 20) * 60
+        } else {
+            interval = 200
+        }
+        
         if (sound_on && input.runningTime() - last_beep >= interval) {
             music.playTone(880, 45)
             last_beep = input.runningTime()
