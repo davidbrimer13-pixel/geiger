@@ -9,6 +9,7 @@ let last_accel_x = 0
 let last_accel_y = 0
 let last_accel_z = 0
 let motion_level = 0
+const motion_range = 200
 
 function reset_motion_tracker() {
     last_accel_x = input.acceleration(Dimension.X)
@@ -34,13 +35,15 @@ function read_sensor(): number {
     last_accel_x = x
     last_accel_y = y
     last_accel_z = z
-    if (movement > 100) {
-        movement = 100
+    if (movement > motion_range) {
+        movement = motion_range
     }
     if (movement > motion_level) {
         motion_level = movement
-    } else if (motion_level > 0) {
-        motion_level -= 1
+    } else if (motion_level > 2) {
+        motion_level -= 2
+    } else {
+        motion_level = 0
     }
     return motion_level
 }
@@ -66,7 +69,7 @@ function beep_interval(value: number): number {
         return 1000 - Math.idiv(value * 800, 255)
     }
     
-    return 1000 - Math.idiv(value * 800, 100)
+    return 1000 - Math.idiv(value * 800, motion_range)
 }
 
 input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
@@ -123,7 +126,7 @@ while (true) {
             display_interval = 1600
             display_value = Math.idiv(value * 9, 255)
         } else if (mode == 2) {
-            display_value = Math.idiv(value * 99, 100)
+            display_value = Math.idiv(value * 99, motion_range)
         }
 
         if (!sound_on && input.runningTime() - last_number_time >= display_interval) {

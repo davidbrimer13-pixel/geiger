@@ -8,6 +8,7 @@ last_accel_x = 0
 last_accel_y = 0
 last_accel_z = 0
 motion_level = 0
+motion_range = 200
 
 def reset_motion_tracker():
     global last_accel_x, last_accel_y, last_accel_z, motion_level
@@ -31,12 +32,14 @@ def read_sensor():
     last_accel_x = x
     last_accel_y = y
     last_accel_z = z
-    if movement > 100:
-        movement = 100
+    if movement > motion_range:
+        movement = motion_range
     if movement > motion_level:
         motion_level = movement
-    elif motion_level > 0:
-        motion_level = motion_level - 1
+    elif motion_level > 2:
+        motion_level = motion_level - 2
+    else:
+        motion_level = 0
     return motion_level
 
 def beep_interval(value):
@@ -51,7 +54,7 @@ def beep_interval(value):
     if mode == 1:
         return 1000 - value * 800 // 255
 
-    return 1000 - value * 800 // 100
+    return 1000 - value * 800 // motion_range
 
 def on_button_pressed_ab():
     global mode, monitoring, last_beep, last_number_time
@@ -106,7 +109,7 @@ while True:
             display_value = value * 9 // 255
         elif mode == 2:
             display_interval = 800
-            display_value = value * 99 // 100
+            display_value = value * 99 // motion_range
         else:
             display_interval = 800
             display_value = value
