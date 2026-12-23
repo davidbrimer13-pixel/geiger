@@ -35,7 +35,7 @@ while True:
             basic.show_number(temp, 100)
             last_number_time = input.running_time()
 
-        interval = max(120, 1800 - temp * 45)
+        interval = max(120, 900 - (temp - 20) * 65)
         if sound_on and input.running_time() - last_beep >= interval:
             music.play_tone(880, 45)
             last_beep = input.running_time()
