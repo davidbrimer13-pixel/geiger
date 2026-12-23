@@ -5,34 +5,16 @@ let monitoring = true
 let sound_on = true
 let last_beep = input.runningTime()
 let last_number_time = 0
-function mode_name(): string {
-    if (mode == 0) {
-        return "HEAT"
-    }
-    
-    if (mode == 1) {
-        return "LIGHT"
-    }
-    
-    return "ACCEL"
-}
+let last_accel_x = 0
+let last_accel_y = 0
+let last_accel_z = 0
+let motion_level = 0
 
-function show_status() {
-    let state: string;
-    let output: string;
-    if (monitoring) {
-        state = "ON"
-    } else {
-        state = "OFF"
-    }
-    
-    if (sound_on) {
-        output = "SOUND"
-    } else {
-        output = "NUMBERS"
-    }
-    
-    basic.showString(mode_name() + " " + state + " " + output)
+function reset_motion_tracker() {
+    last_accel_x = input.acceleration(Dimension.X)
+    last_accel_y = input.acceleration(Dimension.Y)
+    last_accel_z = input.acceleration(Dimension.Z)
+    motion_level = 0
 }
 
 function read_sensor(): number {
@@ -44,7 +26,23 @@ function read_sensor(): number {
         return input.lightLevel()
     }
     
-    return input.acceleration(Dimension.Strength)
+    let x = input.acceleration(Dimension.X)
+    let y = input.acceleration(Dimension.Y)
+    let z = input.acceleration(Dimension.Z)
+    // Axis changes catch movement even when total strength stays near 1 g.
+    let movement = Math.abs(x - last_accel_x) + Math.abs(y - last_accel_y) + Math.abs(z - last_accel_z)
+    last_accel_x = x
+    last_accel_y = y
+    last_accel_z = z
+    if (movement > 50) {
+        movement = 50
+    }
+    if (movement > motion_level) {
+        motion_level = movement
+    } else if (motion_level > 0) {
+        motion_level -= 1
+    }
+    return motion_level
 }
 
 function beep_interval(value: number): number {
@@ -68,13 +66,7 @@ function beep_interval(value: number): number {
         return 1000 - Math.idiv(value * 800, 255)
     }
     
-    let movement = Math.abs(value - 1023)
-    //  Acceleration strength includes 1 g at rest.
-    if (movement > 1000) {
-        movement = 1000
-    }
-    
-    return 1000 - Math.idiv(movement * 800, 1000)
+    return 1000 - Math.idiv(value * 800, 50)
 }
 
 input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
@@ -84,7 +76,10 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     last_beep = input.runningTime()
     last_number_time = 0
     music.stopAllSounds()
-    show_status()
+    basic.clearScreen()
+    if (mode == 2) {
+        reset_motion_tracker()
+    }
 })
 input.onButtonPressed(Button.A, function on_button_pressed_a() {
     
@@ -93,9 +88,15 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
     last_number_time = 0
     if (!monitoring) {
         music.stopAllSounds()
+    } else if (mode == 2) {
+        reset_motion_tracker()
     }
     
-    show_status()
+    if (monitoring) {
+        basic.showString("ON")
+    } else {
+        basic.showString("OFF")
+    }
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
     
@@ -106,13 +107,27 @@ input.onButtonPressed(Button.B, function on_button_pressed_b() {
         music.stopAllSounds()
     }
     
-    show_status()
+    if (sound_on) {
+        basic.showString("SOUND")
+    } else {
+        basic.showString("NUMBER")
+    }
 })
 while (true) {
     if (monitoring) {
         value = read_sensor()
-        if (!sound_on && input.runningTime() - last_number_time >= 800) {
-            basic.showNumber(value, 100)
+
+        let display_interval = 800
+        let display_value = value
+        if (mode == 1) {
+            display_interval = 1600
+            display_value = Math.idiv(value * 9, 255)
+        } else if (mode == 2) {
+            display_value = Math.idiv(value * 9, 50)
+        }
+
+        if (!sound_on && input.runningTime() - last_number_time >= display_interval) {
+            basic.showNumber(display_value, 100)
             last_number_time = input.runningTime()
         }
         
