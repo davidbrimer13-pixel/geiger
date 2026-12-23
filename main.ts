@@ -4,10 +4,12 @@ let monitoring = true
 let sound_on = true
 let warning = false
 let last_beep = input.runningTime()
+let last_displayed_temp = null
 input.onButtonPressed(Button.A, function on_button_pressed_a() {
     
     monitoring = !monitoring
     warning = false
+    last_displayed_temp = null
     if (!monitoring) {
         music.stopAllSounds()
         basic.showIcon(IconNames.No)
@@ -34,8 +36,14 @@ while (true) {
                 basic.showIcon(IconNames.No)
             }
             
+            last_displayed_temp = null
         } else {
             warning = false
+            if (temp != last_displayed_temp) {
+                basic.showNumber(temp)
+                last_displayed_temp = temp
+            }
+            
         }
         
         interval = Math.max(120, 1800 - temp * 45)
