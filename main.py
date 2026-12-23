@@ -9,20 +9,6 @@ last_accel_y = 0
 last_accel_z = 0
 motion_level = 0
 
-def mode_name():
-    if mode == 0:
-        return "HEAT"
-    if mode == 1:
-        return "LIGHT"
-    return "ACCEL"
-
-def show_status():
-    if monitoring:
-        state = "ON"
-    else:
-        state = "OFF"
-    basic.show_string(mode_name() + " " + state)
-
 def reset_motion_tracker():
     global last_accel_x, last_accel_y, last_accel_z, motion_level
     last_accel_x = input.acceleration(Dimension.X)
@@ -74,9 +60,9 @@ def on_button_pressed_ab():
     last_beep = input.running_time()
     last_number_time = 0
     music.stop_all_sounds()
+    basic.clear_screen()
     if mode == 2:
         reset_motion_tracker()
-    show_status()
 
 input.on_button_pressed(Button.AB, on_button_pressed_ab)
 
@@ -87,9 +73,13 @@ def on_button_pressed_a():
     last_number_time = 0
     if not monitoring:
         music.stop_all_sounds()
-    elif mode == 2:
-        reset_motion_tracker()
-    show_status()
+    else:
+        if mode == 2:
+            reset_motion_tracker()
+    if monitoring:
+        basic.show_string("ON")
+    else:
+        basic.show_string("OFF")
 
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
@@ -103,7 +93,7 @@ def on_button_pressed_b():
     if sound_on:
         basic.show_string("SOUND")
     else:
-        basic.show_string("NUM")
+        basic.show_string("NUMBER")
 
 input.on_button_pressed(Button.B, on_button_pressed_b)
 
