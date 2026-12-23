@@ -35,7 +35,15 @@ while True:
             basic.show_number(temp, 100)
             last_number_time = input.running_time()
 
-        interval = max(120, 900 - (temp - 20) * 65)
+        if temp <= 15:
+            interval = 1000
+        elif temp <= 20:
+            interval = 1000 - (temp - 15) * 100
+        elif temp <= 25:
+            interval = 500 - (temp - 20) * 60
+        else:
+            interval = 200
+
         if sound_on and input.running_time() - last_beep >= interval:
             music.play_tone(880, 45)
             last_beep = input.running_time()
