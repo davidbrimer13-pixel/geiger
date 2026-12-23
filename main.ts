@@ -143,15 +143,7 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
 })
 input.onButtonPressed(Button.A, function on_button_pressed_a() {
     if (mode == 2) {
-        if (alarm_armed) {
-            alarm_armed = false
-            arming_until = 0
-            alarm_until = 0
-            alarm_ready = true
-            siren_active = false
-            music.stopAllSounds()
-            basic.showString("OFF")
-        } else {
+        if (!alarm_armed) {
             reset_motion_tracker()
             music.playTone(880, 80)
             basic.pause(100)
@@ -182,6 +174,15 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
 })
 input.onButtonPressed(Button.B, function on_button_pressed_b() {
     if (mode == 2) {
+        if (alarm_armed) {
+            alarm_armed = false
+            arming_until = 0
+            alarm_until = 0
+            alarm_ready = true
+            siren_active = false
+            music.stopAllSounds()
+            basic.showString("OFF")
+        }
         return
     }
 

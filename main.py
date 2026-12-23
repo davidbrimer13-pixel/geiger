@@ -115,15 +115,7 @@ input.on_button_pressed(Button.AB, on_button_pressed_ab)
 def on_button_pressed_a():
     global monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active, last_siren_tone, siren_high
     if mode == 2:
-        if alarm_armed:
-            alarm_armed = False
-            arming_until = 0
-            alarm_until = 0
-            alarm_ready = True
-            siren_active = False
-            music.stop_all_sounds()
-            basic.show_string("OFF")
-        else:
+        if not alarm_armed:
             reset_motion_tracker()
             music.play_tone(880, 80)
             basic.pause(100)
@@ -149,8 +141,16 @@ def on_button_pressed_a():
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
-    global sound_on, last_beep, last_number_time
+    global sound_on, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active
     if mode == 2:
+        if alarm_armed:
+            alarm_armed = False
+            arming_until = 0
+            alarm_until = 0
+            alarm_ready = True
+            siren_active = False
+            music.stop_all_sounds()
+            basic.show_string("OFF")
         return
 
     sound_on = not sound_on
