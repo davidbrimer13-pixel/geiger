@@ -17,6 +17,7 @@ let alarm_armed = false
 let arming_until = 0
 let alarm_until = 0
 let alarm_ready = true
+let movement_started_at = 0
 let siren_active = false
 let last_siren_tone = 0
 let siren_high = true
@@ -94,17 +95,24 @@ function run_motion_alarm(value: number) {
     let now = input.runningTime()
     if (now < arming_until) {
         reset_motion_tracker()
+        movement_started_at = 0
         return
     }
     
     if (now >= alarm_until && value < motion_trigger_level) {
         alarm_ready = true
+        movement_started_at = 0
     }
     
     if (now >= alarm_until && value >= motion_trigger_level && alarm_ready) {
-        alarm_until = now + 6000
-        alarm_ready = false
-        last_siren_tone = now - 250
+        if (movement_started_at == 0) {
+            movement_started_at = now
+        } else if (now - movement_started_at >= 1600) {
+            alarm_until = now + 6000
+            alarm_ready = false
+            movement_started_at = 0
+            last_siren_tone = now - 250
+        }
     }
     
     if (now < alarm_until) {
@@ -137,6 +145,7 @@ input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
     arming_until = 0
     alarm_until = 0
     alarm_ready = true
+    movement_started_at = 0
     siren_active = false
     music.stopAllSounds()
     basic.clearScreen()
@@ -157,6 +166,7 @@ input.onButtonPressed(Button.A, function on_button_pressed_a() {
             arming_until = input.runningTime() + 2000
             alarm_until = 0
             alarm_ready = true
+            movement_started_at = 0
             siren_active = false
             last_siren_tone = 0
             siren_high = true
@@ -184,6 +194,7 @@ input.onButtonPressed(Button.B, function on_button_pressed_b() {
             arming_until = 0
             alarm_until = 0
             alarm_ready = true
+            movement_started_at = 0
             siren_active = false
             music.stopAllSounds()
             basic.showString("OFF")

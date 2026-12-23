@@ -14,6 +14,7 @@ alarm_armed = False
 arming_until = 0
 alarm_until = 0
 alarm_ready = True
+movement_started_at = 0
 siren_active = False
 last_siren_tone = 0
 siren_high = True
@@ -65,21 +66,27 @@ def beep_interval(value):
     return 1000
 
 def run_motion_alarm(value):
-    global alarm_ready, alarm_until, siren_active, last_siren_tone, siren_high
+    global alarm_ready, alarm_until, movement_started_at, siren_active, last_siren_tone, siren_high
     if not alarm_armed:
         return
 
     now = input.running_time()
     if now < arming_until:
         reset_motion_tracker()
+        movement_started_at = 0
         return
 
     if now >= alarm_until and value < motion_trigger_level:
         alarm_ready = True
+        movement_started_at = 0
     if now >= alarm_until and value >= motion_trigger_level and alarm_ready:
-        alarm_until = now + 6000
-        alarm_ready = False
-        last_siren_tone = now - 250
+        if movement_started_at == 0:
+            movement_started_at = now
+        elif now - movement_started_at >= 1600:
+            alarm_until = now + 6000
+            alarm_ready = False
+            movement_started_at = 0
+            last_siren_tone = now - 250
 
     if now < alarm_until:
         if now - last_siren_tone >= 250:
@@ -95,7 +102,7 @@ def run_motion_alarm(value):
         siren_active = False
 
 def on_button_pressed_ab():
-    global mode, monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active
+    global mode, monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, movement_started_at, siren_active
     mode = (mode + 1) % 3
     monitoring = True
     last_beep = input.running_time()
@@ -104,6 +111,7 @@ def on_button_pressed_ab():
     arming_until = 0
     alarm_until = 0
     alarm_ready = True
+    movement_started_at = 0
     siren_active = False
     music.stop_all_sounds()
     basic.clear_screen()
@@ -113,7 +121,7 @@ def on_button_pressed_ab():
 input.on_button_pressed(Button.AB, on_button_pressed_ab)
 
 def on_button_pressed_a():
-    global monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active, last_siren_tone, siren_high
+    global monitoring, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, movement_started_at, siren_active, last_siren_tone, siren_high
     if mode == 2:
         if not alarm_armed:
             reset_motion_tracker()
@@ -124,6 +132,7 @@ def on_button_pressed_a():
             arming_until = input.running_time() + 2000
             alarm_until = 0
             alarm_ready = True
+            movement_started_at = 0
             siren_active = False
             last_siren_tone = 0
             siren_high = True
@@ -141,13 +150,14 @@ def on_button_pressed_a():
 input.on_button_pressed(Button.A, on_button_pressed_a)
 
 def on_button_pressed_b():
-    global sound_on, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, siren_active
+    global sound_on, last_beep, last_number_time, alarm_armed, arming_until, alarm_until, alarm_ready, movement_started_at, siren_active
     if mode == 2:
         if alarm_armed:
             alarm_armed = False
             arming_until = 0
             alarm_until = 0
             alarm_ready = True
+            movement_started_at = 0
             siren_active = False
             music.stop_all_sounds()
             basic.show_string("OFF")
