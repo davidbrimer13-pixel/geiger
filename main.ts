@@ -113,6 +113,7 @@ function run_motion_alarm(value: number) {
             movement_started_at = 0
             last_siren_tone = now - 250
         }
+        
     }
     
     if (now < alarm_until) {
