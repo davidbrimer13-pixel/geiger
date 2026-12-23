@@ -34,8 +34,8 @@ function read_sensor(): number {
     last_accel_x = x
     last_accel_y = y
     last_accel_z = z
-    if (movement > 50) {
-        movement = 50
+    if (movement > 100) {
+        movement = 100
     }
     if (movement > motion_level) {
         motion_level = movement
@@ -66,7 +66,7 @@ function beep_interval(value: number): number {
         return 1000 - Math.idiv(value * 800, 255)
     }
     
-    return 1000 - Math.idiv(value * 800, 50)
+    return 1000 - Math.idiv(value * 800, 100)
 }
 
 input.onButtonPressed(Button.AB, function on_button_pressed_ab() {
@@ -123,7 +123,7 @@ while (true) {
             display_interval = 1600
             display_value = Math.idiv(value * 9, 255)
         } else if (mode == 2) {
-            display_value = Math.idiv(value * 9, 50)
+            display_value = Math.idiv(value * 99, 100)
         }
 
         if (!sound_on && input.runningTime() - last_number_time >= display_interval) {

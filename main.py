@@ -31,8 +31,8 @@ def read_sensor():
     last_accel_x = x
     last_accel_y = y
     last_accel_z = z
-    if movement > 50:
-        movement = 50
+    if movement > 100:
+        movement = 100
     if movement > motion_level:
         motion_level = movement
     elif motion_level > 0:
@@ -51,7 +51,7 @@ def beep_interval(value):
     if mode == 1:
         return 1000 - value * 800 // 255
 
-    return 1000 - value * 800 // 50
+    return 1000 - value * 800 // 100
 
 def on_button_pressed_ab():
     global mode, monitoring, last_beep, last_number_time
@@ -106,7 +106,7 @@ while True:
             display_value = value * 9 // 255
         elif mode == 2:
             display_interval = 800
-            display_value = value * 9 // 50
+            display_value = value * 99 // 100
         else:
             display_interval = 800
             display_value = value
